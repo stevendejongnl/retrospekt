@@ -29,6 +29,15 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+      tolerations:
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 3600
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 3600
       containers:
         - name: backend
           image: ghcr.io/stevendejongnl/retrospekt-backend:1.56.0
@@ -164,6 +173,15 @@ spec:
       labels:
         app: retrospekt-frontend
     spec:
+      tolerations:
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 3600
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 3600
       containers:
         - name: frontend
           image: ghcr.io/stevendejongnl/retrospekt-frontend:1.56.0
@@ -226,6 +244,15 @@ spec:
       labels:
         app: retrospekt-redis
     spec:
+      tolerations:
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 3600
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 3600
       containers:
         - name: redis
           image: redis:8-alpine
