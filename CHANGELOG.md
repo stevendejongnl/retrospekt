@@ -1,3 +1,9 @@
+## [1.56.1](https://github.com/stevendejongnl/retrospekt/compare/v1.56.0...v1.56.1) (2026-11-30)
+
+### Bug Fixes
+
+* **board:** resolve feedback on column editing, vote buttons, line breaks and renaming ([bf43090](https://github.com/stevendejongnl/retrospekt/commit/bf430901011c54276923a86949d8eab84dcbd522))
+
 ## [1.56.0](https://github.com/stevendejongnl/retrospekt/compare/v1.55.0...v1.56.0) (2026-11-10)
 
 ### Features
