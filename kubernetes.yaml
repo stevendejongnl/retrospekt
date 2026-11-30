@@ -40,7 +40,7 @@ spec:
         tolerationSeconds: 3600
       containers:
         - name: backend
-          image: ghcr.io/stevendejongnl/retrospekt-backend:1.57.0
+          image: ghcr.io/stevendejongnl/retrospekt-backend:1.57.1
           imagePullPolicy: Always
           ports:
             - name: http
@@ -184,7 +184,7 @@ spec:
         tolerationSeconds: 3600
       containers:
         - name: frontend
-          image: ghcr.io/stevendejongnl/retrospekt-frontend:1.57.0
+          image: ghcr.io/stevendejongnl/retrospekt-frontend:1.57.1
           imagePullPolicy: Always
           ports:
             - name: http

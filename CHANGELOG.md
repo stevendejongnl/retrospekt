@@ -1,3 +1,9 @@
+## [1.57.1](https://github.com/stevendejongnl/retrospekt/compare/v1.57.0...v1.57.1) (2026-11-30)
+
+### Bug Fixes
+
+* **cards:** make Enter add a new line while editing and grow the edit box with its text ([a0214e8](https://github.com/stevendejongnl/retrospekt/commit/a0214e899b82c6357f6454a971508a75b094d2a0))
+
 ## [1.57.0](https://github.com/stevendejongnl/retrospekt/compare/v1.56.1...v1.57.0) (2026-11-30)
 
 ### Features
