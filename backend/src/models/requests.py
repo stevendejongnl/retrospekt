@@ -44,6 +44,11 @@ class JoinSessionRequest(RequestModel):
     participant_name: str
 
 
+class RenameParticipantRequest(RequestModel):
+    old_name: str
+    new_name: str
+
+
 class SetPhaseRequest(RequestModel):
     phase: str
 

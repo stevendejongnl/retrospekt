@@ -95,6 +95,7 @@ export class RetroCard extends LitElement {
       color: var(--retro-text-primary);
       margin-bottom: 10px;
       word-break: break-word;
+      white-space: pre-wrap; /* keep the line breaks the author typed */
     }
     .card-text.editable {
       cursor: pointer;
@@ -274,14 +275,15 @@ export class RetroCard extends LitElement {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: var(--retro-bg-subtle);
-      border: 1px solid var(--retro-border-default);
+      /* enabled: a white pill with a firm outline, so it reads as pressable on the light theme */
+      background: var(--retro-bg-surface);
+      border: 1px solid var(--retro-border-strong);
       border-radius: 999px;
       padding: 3px 10px;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      color: var(--retro-text-secondary);
+      color: var(--retro-text-primary);
       transition: all 0.12s ease;
       font-family: inherit;
     }
@@ -298,6 +300,17 @@ export class RetroCard extends LitElement {
     }
     .vote-btn:disabled {
       cursor: default;
+    }
+    /* disabled: flat and dimmed, never confusable with the enabled pill (a vote you cast stays accent) */
+    .vote-btn:disabled:not(.voted) {
+      background: var(--retro-bg-subtle);
+      border-color: var(--retro-border-default);
+      color: var(--retro-text-secondary);
+      opacity: 0.55;
+    }
+    /* presenting: nobody can vote on the meeting screen, so the count is a plain chip */
+    :host([presenting]) .vote-btn:disabled {
+      opacity: 1;
     }
     .publish-btn {
       display: inline-flex;

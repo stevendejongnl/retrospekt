@@ -271,28 +271,78 @@ test.describe('retro-column title editing', () => {
 // ── Delete column button ──────────────────────────────────────────────────────
 
 test.describe('retro-column delete button', () => {
-  test('delete-col button is visible for facilitator in collecting phase', async ({ page }) => {
+  test('the delete (trash) button is hidden until the facilitator edits the column', async ({ page }) => {
     await withName(page, 'Alice', FAC_TOKEN)
     await mockApi(page, BASE as unknown as Record<string, unknown>)
     await page.goto(`/session/${SESSION_ID}`)
-    await expect(page.locator('.delete-col-btn').first()).toBeVisible()
+
+    const col = page.locator('retro-column').first()
+    await expect(col.locator('.delete-col-btn')).toHaveCount(0)
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.delete-col-btn')).toBeVisible()
+    await expect(col.locator('.delete-col-btn svg')).toHaveCount(1)
   })
 
-  test('clicking delete-col button calls DELETE /columns', async ({ page }) => {
+  test('clicking the trash button in edit mode calls DELETE /columns', async ({ page }) => {
     await withName(page, 'Alice', FAC_TOKEN)
     await mockApi(page, BASE as unknown as Record<string, unknown>)
     await page.goto(`/session/${SESSION_ID}`)
 
+    const col = page.locator('retro-column').first()
+    await col.getByText('Went Well', { exact: true }).click()
     const req = page.waitForRequest(r => r.url().includes('/columns/') && r.method() === 'DELETE')
-    await page.locator('.delete-col-btn').first().click()
+    await col.locator('.delete-col-btn').click()
     await req
   })
 
-  test('delete-col button is NOT visible for non-facilitator', async ({ page }) => {
+  test('the close (cross) button ends edit mode', async ({ page }) => {
+    await withName(page, 'Alice', FAC_TOKEN)
+    await mockApi(page, BASE as unknown as Record<string, unknown>)
+    await page.goto(`/session/${SESSION_ID}`)
+
+    const col = page.locator('retro-column').first()
+    await expect(col.locator('.close-edit-btn')).toHaveCount(0)
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.title-input')).toBeVisible()
+    await col.locator('.close-edit-btn').click()
+    await expect(col.locator('.title-input')).toHaveCount(0)
+    await expect(col.locator('.color-picker')).toHaveCount(0)
+    await expect(col.locator('.delete-col-btn')).toHaveCount(0)
+    await expect(col.locator('.close-edit-btn')).toHaveCount(0)
+  })
+
+  test('after a column is removed the others stay, and edit mode does not move to its neighbour', async ({ page }) => {
+    await withName(page, 'Alice', FAC_TOKEN)
+    await mockApi(page, BASE as unknown as Record<string, unknown>)
+    await page.goto(`/session/${SESSION_ID}`)
+
+    const titles = () => page.locator('retro-column').evaluateAll(cols => cols.map(c => (c as unknown as { title: string }).title))
+    expect(await titles()).toEqual(['Went Well', 'To Improve', 'Action Items'])
+
+    await page.locator('retro-column').first().getByText('Went Well', { exact: true }).click()
+    await expect(page.locator('.title-input')).toHaveCount(1)
+
+    // What the server's live update does once the first column is deleted
+    await page.locator('retro-board').evaluate(async el => {
+      const board = el as unknown as { session: { columns: string[] }; updateComplete: Promise<unknown> }
+      board.session = { ...board.session, columns: board.session.columns.slice(1) }
+      await board.updateComplete
+    })
+
+    expect(await titles()).toEqual(['To Improve', 'Action Items'])
+    await expect(page.locator('.title-input')).toHaveCount(0)
+    await expect(page.locator('.color-picker')).toHaveCount(0)
+  })
+
+  test('delete and close buttons are NOT available to a non-facilitator', async ({ page }) => {
     await withName(page, 'Alice')
     await mockApi(page, BASE as unknown as Record<string, unknown>)
     await page.goto(`/session/${SESSION_ID}`)
-    await expect(page.locator('.delete-col-btn')).not.toBeVisible()
+
+    const col = page.locator('retro-column').first()
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.delete-col-btn')).toHaveCount(0)
+    await expect(col.locator('.close-edit-btn')).toHaveCount(0)
   })
 })
 
@@ -548,19 +598,45 @@ test.describe('retro-column colour', () => {
     }))
   })
 
-  test('the facilitator picks a colour -> PATCH /columns/{name}/color', async ({ page }) => {
+  test('the facilitator picks a colour while editing the column name -> PATCH /columns/{name}/color', async ({ page }) => {
     await withName(page, 'Alice', FAC_TOKEN)
     await mockApi(page, BASE as unknown as Record<string, unknown>)
     await page.goto(`/session/${SESSION_ID}`)
 
     const col = page.locator('retro-column').first()
     await expect(col.locator('.color-picker')).toHaveCount(0)
-    await col.locator('.count-badge').click()
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.title-input')).toBeVisible()
     await expect(col.locator('.color-swatch')).toHaveCount(6)
 
     const req = page.waitForRequest(r => r.url().endsWith('/columns/Went%20Well/color') && r.method() === 'PATCH')
     await col.locator('.color-swatch[data-color="purple"]').click()
     expect((await req).postDataJSON()).toEqual({ color: 'purple' })
+    // Picking a colour keeps edit mode open, so the name can still be changed
+    await expect(col.locator('.title-input')).toBeVisible()
+    await expect(col.locator('.color-swatch')).toHaveCount(6)
+  })
+
+  test('edit mode, with its colour swatches, ends when focus leaves them', async ({ page }) => {
+    await withName(page, 'Alice', FAC_TOKEN)
+    await mockApi(page, BASE as unknown as Record<string, unknown>)
+    await page.goto(`/session/${SESSION_ID}`)
+
+    const col = page.locator('retro-column').first()
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.color-picker')).toHaveCount(1)
+    await col.locator('.title-input').press('Enter')
+    await expect(col.locator('.title-input')).toHaveCount(0)
+    await expect(col.locator('.color-picker')).toHaveCount(0)
+  })
+
+  test('the count badge is not a colour control any more', async ({ page }) => {
+    await withName(page, 'Alice', FAC_TOKEN)
+    await mockApi(page, BASE as unknown as Record<string, unknown>)
+    await page.goto(`/session/${SESSION_ID}`)
+
+    const col = page.locator('retro-column').first()
+    await col.locator('.count-badge').click()
     await expect(col.locator('.color-picker')).toHaveCount(0)
   })
 
@@ -569,8 +645,10 @@ test.describe('retro-column colour', () => {
     await mockApi(page, BASE as unknown as Record<string, unknown>)
     await page.goto(`/session/${SESSION_ID}`)
 
-    await page.locator('retro-column').first().locator('.count-badge').click()
-    await expect(page.locator('retro-column').first().locator('.color-picker')).toHaveCount(0)
+    const col = page.locator('retro-column').first()
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.title-input')).toHaveCount(0)
+    await expect(col.locator('.color-picker')).toHaveCount(0)
   })
 
   test('the picker is not offered once the session is closed', async ({ page }) => {
@@ -578,7 +656,9 @@ test.describe('retro-column colour', () => {
     await mockApi(page, { ...BASE, phase: 'closed' } as Record<string, unknown>)
     await page.goto(`/session/${SESSION_ID}`)
 
-    await page.locator('retro-column').first().locator('.count-badge').click()
-    await expect(page.locator('retro-column').first().locator('.color-picker')).toHaveCount(0)
+    const col = page.locator('retro-column').first()
+    await col.getByText('Went Well', { exact: true }).click()
+    await expect(col.locator('.title-input')).toHaveCount(0)
+    await expect(col.locator('.color-picker')).toHaveCount(0)
   })
 })

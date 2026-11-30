@@ -937,11 +937,18 @@ export class SessionPage extends LitElement {
       return
     }
 
+    // The server moves the old name's cards, votes and reactions to the new name
+    // and drops the old name from the participants; only then does this device switch.
+    try {
+      await api.renameParticipant(this.sessionId, this.participantName, name)
+    } catch {
+      this.renameTakenError = true
+      return
+    }
     storage.setName(this.sessionId, name)
     this.participantName = name
     this.renamingName = false
     this.renameTakenError = false
-    await api.joinSession(this.sessionId, name)
     if (this.session) this.saveToHistory(this.session, name)
   }
 

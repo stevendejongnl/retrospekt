@@ -2,6 +2,7 @@ import { baseStyles } from '../styles'
 import { designIcon } from '../icons'
 import { LitElement, css, html } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { repeat } from 'lit/directives/repeat.js'
 
 import type { Card, Session, SessionPhase } from '../types'
 import { buildParticipantColorMap } from '../types'
@@ -869,7 +870,9 @@ export class RetroBoard extends LitElement {
         @sort-column=${this.onSortColumn}
         @set-column-color=${this.onSetColumnColor}
       >
-        ${session.columns.map(
+        ${repeat(
+          session.columns,
+          (col) => col,
           (col, index) => html`
             <retro-column
               .title=${col}

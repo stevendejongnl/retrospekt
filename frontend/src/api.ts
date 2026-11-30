@@ -52,6 +52,12 @@ export function createApi(fetchFn: typeof fetch = fetch) {
         body: JSON.stringify({ participant_name: participantName }),
       }, { category: 'Session', action: 'join' }),
 
+    renameParticipant: (id: string, oldName: string, newName: string) =>
+      request<Session>(`/sessions/${id}/rename-participant`, {
+        method: 'POST',
+        body: JSON.stringify({ old_name: oldName, new_name: newName }),
+      }, { category: 'Session', action: 'rename_participant' }),
+
     setPhase: (id: string, phase: string, facilitatorToken: string, participantName?: string) =>
       request<Session>(`/sessions/${id}/phase`, {
         method: 'POST',

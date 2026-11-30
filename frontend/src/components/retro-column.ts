@@ -6,7 +6,7 @@ import { customElement, property, state } from 'lit/decorators.js'
 import type { Card, SessionPhase } from '../types'
 import { COLUMN_COLORS, columnColorVar } from '../column-colors'
 import type { ColumnColor } from '../column-colors'
-import { faIconStyles, iconLayerGroup, iconThumbsUp } from '../icons'
+import { designIcon, faIconStyles, iconLayerGroup, iconThumbsUp } from '../icons'
 import './retro-card'
 import { getDraggedCardInfo } from './retro-card'
 import './emoji-picker'
@@ -41,7 +41,6 @@ export class RetroColumn extends LitElement {
   @state() private newCardText = ''
   @state() private isAdding = false
   @state() private editingTitle = false
-  @state() private pickingColor = false
   @state() private editTitleValue = ''
   @state() private expandedGroupId: string | null = null
   @state() private dragOverGroupId: string | null = null
@@ -87,6 +86,10 @@ export class RetroColumn extends LitElement {
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+    /* the design's header is as tall as the delete cross it draws; keep that height now the button only shows in edit mode */
+    .header-right.facilitating {
+      min-height: 19px;
     }
     .count-badge[role='button'] {
       cursor: pointer;
@@ -256,18 +259,22 @@ export class RetroColumn extends LitElement {
     .title-input:focus {
       outline: none;
     }
-    .delete-col-btn {
+    .delete-col-btn,
+    .close-edit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       background: none;
       border: none;
       cursor: pointer;
-      font-size: 15px;
       font-family: inherit;
       color: var(--retro-text-muted);
-      padding: 0;
+      padding: 2px;
       transition: color 0.12s;
       flex-shrink: 0;
     }
-    .delete-col-btn:hover {
+    .delete-col-btn:hover,
+    .close-edit-btn:hover {
       color: var(--retro-accent);
     }
     .sort-votes-btn {
@@ -530,19 +537,18 @@ export class RetroColumn extends LitElement {
     return this.isFacilitator && this.phase !== 'closed'
   }
 
-  private toggleColorPicker(): void {
-    if (this.canPickColor) this.pickingColor = !this.pickingColor
-  }
-
-  private onBadgeKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      this.toggleColorPicker()
-    }
+  /** Edit mode ends when focus leaves the title input, the colour swatches and the delete/close buttons. */
+  private onEditFocusOut(e: FocusEvent): void {
+    const next = e.relatedTarget as Node | null
+    const root = this.shadowRoot
+    const stays = next && (root?.querySelector('.title-input') === next
+      || root?.querySelector('.color-picker')?.contains(next)
+      || root?.querySelector('.delete-col-btn') === next
+      || root?.querySelector('.close-edit-btn') === next)
+    if (!stays) this.commitTitleEdit()
   }
 
   private pickColor(color: ColumnColor): void {
-    this.pickingColor = false
     if (color === this.color) return
     this.dispatchEvent(
       new CustomEvent('set-column-color', {
@@ -554,8 +560,8 @@ export class RetroColumn extends LitElement {
   }
 
   private renderColorPicker(): TemplateResult | string {
-    if (!this.pickingColor || !this.canPickColor) return ''
-    return html`<div class="color-picker" role="radiogroup" aria-label="Column colour">
+    if (!this.editingTitle || !this.canPickColor) return ''
+    return html`<div class="color-picker" role="radiogroup" aria-label="Column colour" @focusout=${this.onEditFocusOut}>
       ${COLUMN_COLORS.map(
         (color) => html`<button
           class="color-swatch"
@@ -564,6 +570,7 @@ export class RetroColumn extends LitElement {
           aria-label=${color}
           aria-checked=${color === this.color ? 'true' : 'false'}
           style="background:${columnColorVar(color)}"
+          @mousedown=${(e: Event) => e.preventDefault()}
           @click=${() => this.pickColor(color)}
         ></button>`,
       )}
@@ -717,6 +724,7 @@ export class RetroColumn extends LitElement {
         .participantName=${this.participantName}
         .participantNames=${this.participantNames}
         .showVote=${this.phase !== 'collecting'}
+        ?presenting=${this.presenting}
         ?canVote=${live && this.phase === 'discussing' &&
         card.published &&
         card.author_name !== this.participantName}
@@ -770,14 +778,14 @@ export class RetroColumn extends LitElement {
                     @input=${(e: Event) => {
                       this.editTitleValue = (e.target as HTMLInputElement).value
                     }}
-                    @blur=${this.commitTitleEdit}
+                    @blur=${this.onEditFocusOut}
                     @keydown=${this.onTitleKeydown}
                     @click=${(e: Event) => e.stopPropagation()}
                   />`
                 : html`<span style="cursor:pointer" @click=${this.startEditTitle}>${this.title}</span>`
               : this.title}
           </span>
-          <div class="header-right">
+          <div class="header-right ${this.isFacilitator && this.phase === 'collecting' ? 'facilitating' : ''}">
             ${this.phase === 'discussing' && this.hasUnpublishedCards
               ? html`<button class="publish-all-btn" @click=${this.onPublishAllClick}>Publish all</button>`
               : ''}
@@ -794,22 +802,25 @@ export class RetroColumn extends LitElement {
                   }}
                 >↕ Votes</button>`
               : ''}
-            ${this.isFacilitator && this.phase === 'collecting'
-              ? html`<button class="delete-col-btn" @click=${this.onRemoveColumn} title="Remove column">×</button>`
+            ${this.editingTitle
+              ? html`<button
+                    class="delete-col-btn"
+                    aria-label="Remove column"
+                    title="Remove column"
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @focusout=${this.onEditFocusOut}
+                    @click=${this.onRemoveColumn}
+                  >${designIcon('trash', 15)}</button>
+                  <button
+                    class="close-edit-btn"
+                    aria-label="Close edit mode"
+                    title="Close edit mode"
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @focusout=${this.onEditFocusOut}
+                    @click=${this.commitTitleEdit}
+                  >${designIcon('close', 15)}</button>`
               : ''}
-            ${this.canPickColor
-              ? html`<span
-                  class="count-badge"
-                  role="button"
-                  tabindex="0"
-                  title="Change colour"
-                  aria-label="Change column colour"
-                  aria-expanded=${this.pickingColor ? 'true' : 'false'}
-                  style="background:${this.accent}"
-                  @click=${this.toggleColorPicker}
-                  @keydown=${this.onBadgeKeydown}
-                >${this.visibleCards.length}</span>`
-              : html`<span class="count-badge" style="background:${this.accent}">${this.visibleCards.length}</span>`}
+            <span class="count-badge" style="background:${this.accent}">${this.visibleCards.length}</span>
           </div>
         </div>
         ${this.renderColorPicker()}

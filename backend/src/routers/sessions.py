@@ -11,6 +11,7 @@ from ..models.requests import (
     CreateSessionRequest,
     JoinSessionRequest,
     RenameColumnRequest,
+    RenameParticipantRequest,
     SetColumnColorRequest,
     SetColumnSortRequest,
     SetPhaseRequest,
@@ -116,6 +117,53 @@ async def join_session(
         session = await repo.update(session)
         await sse_manager.broadcast(session_id, _public(session))
 
+    return _public(session)
+
+
+@router.post("/{session_id}/rename-participant")
+async def rename_participant(
+    session_id: str,
+    body: RenameParticipantRequest,
+    repo: SessionRepository = Depends(get_repo),
+) -> dict:
+    """Give a participant a new name everywhere the old one appears."""
+    session = await repo.get_by_id(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    old, new = body.old_name, body.new_name
+    if old == new:
+        return _public(session)
+
+    # A name differing from your own only in letter case is still yours to take
+    if any(p.name.lower() == new.lower() and p.name.lower() != old.lower() for p in session.participants):
+        raise HTTPException(status_code=409, detail="That name is already taken in this session")
+
+    known = False
+    for participant in session.participants:
+        if participant.name == old:
+            participant.name = new
+            known = True
+    if not known:
+        session.participants.append(Participant(name=new))
+
+    for card in session.cards:
+        if card.author_name == old:
+            card.author_name = new
+        if card.assignee == old:
+            card.assignee = new
+        for vote in card.votes:
+            if vote.participant_name == old:
+                vote.participant_name = new
+        for reaction in card.reactions:
+            if reaction.participant_name == old:
+                reaction.participant_name = new
+    for note in session.notes:
+        if note.author_name == old:
+            note.author_name = new
+
+    session = await repo.update(session)
+    await sse_manager.broadcast(session_id, _public(session))
     return _public(session)
 
 

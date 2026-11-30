@@ -189,6 +189,27 @@ test.describe('session-page rename', () => {
     await expect(page.locator('.avatar-name')).toHaveText('Alicia')
   })
 
+  test('renaming tells the server the old and the new name', async ({ page }) => {
+    await page.goto(`/session/${SESSION_ID}`)
+    await startRename(page)
+    const req = page.waitForRequest(r => r.url().endsWith(`/sessions/${SESSION_ID}/rename-participant`) && r.method() === 'POST')
+    await page.locator('.avatar-name-input').fill('Alicia')
+    await page.locator('.avatar-name-input').press('Enter')
+    expect((await req).postDataJSON()).toEqual({ old_name: 'Alice', new_name: 'Alicia' })
+  })
+
+  test('a rename the server refuses keeps the old name and keeps editing', async ({ page }) => {
+    await page.route(`/api/v1/sessions/${SESSION_ID}/rename-participant`, route =>
+      route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'taken' }) }))
+    await page.goto(`/session/${SESSION_ID}`)
+    await startRename(page)
+    await page.locator('.avatar-name-input').fill('Alicia')
+    await page.locator('.avatar-name-input').press('Enter')
+    await expect(page.getByText(/already taken/i)).toBeVisible()
+    await expect(page.locator('.avatar-name-input')).toBeVisible()
+    expect(await page.evaluate(id => localStorage.getItem(`retro_name_${id}`), SESSION_ID)).toBe('Alice')
+  })
+
   test('renaming to a name already taken by another participant shows an error and keeps editing', async ({ page }) => {
     await page.goto(`/session/${SESSION_ID}`)
     await startRename(page)

@@ -157,6 +157,19 @@ test.describe('retro-card text rendering', () => {
     await expect(page.locator('.card-text')).toHaveText('Great teamwork')
   })
 
+  test('keeps the line breaks the author typed', async ({ page }) => {
+    const session = {
+      ...BASE,
+      cards: [makeCard({ text: 'first line\nsecond line\nthird line' })],
+    }
+    await loadSession(page, session as unknown as Record<string, unknown>, 'Alice')
+    const text = page.locator('.card-text')
+    await expect(text).toHaveCSS('white-space', 'pre-wrap')
+    const lineHeight = await text.evaluate(el => parseFloat(getComputedStyle(el).lineHeight))
+    const height = await text.evaluate(el => el.getBoundingClientRect().height)
+    expect(height).toBeGreaterThanOrEqual(lineHeight * 3 - 1)
+  })
+
   test('renders inline markdown: **bold**, *italic*, and `code`', async ({ page }) => {
     const session = {
       ...BASE,
@@ -194,6 +207,23 @@ test.describe('retro-card vote button', () => {
     const session = { ...BASE, cards: [makeCard({ author_name: 'Alice', published: true })] }
     await loadSession(page, session as unknown as Record<string, unknown>, 'Alice')
     await expect(page.locator('.vote-btn')).toBeDisabled()
+  })
+
+  test('an enabled vote button does not look like a disabled one (light theme)', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    const look = async (author: string) => {
+      const session = { ...BASE, cards: [makeCard({ author_name: author, published: true })] }
+      await loadSession(page, session as unknown as Record<string, unknown>, 'Alice')
+      return page.locator('.vote-btn').evaluate(el => {
+        const s = getComputedStyle(el)
+        return { background: s.backgroundColor, border: s.borderTopColor, opacity: s.opacity }
+      })
+    }
+    const enabled = await look('Bob')
+    const disabled = await look('Alice')
+    expect(enabled.background).not.toBe(disabled.background)
+    expect(enabled.border).not.toBe(disabled.border)
+    expect(Number(enabled.opacity)).toBeGreaterThan(Number(disabled.opacity))
   })
 
   test('clicking vote button calls POST /votes', async ({ page }) => {
