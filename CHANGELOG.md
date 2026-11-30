@@ -1,3 +1,9 @@
+## [1.57.0](https://github.com/stevendejongnl/retrospekt/compare/v1.56.1...v1.57.0) (2026-11-30)
+
+### Features
+
+* **feedback:** allow sending a comment without a rating ([f5d5bd8](https://github.com/stevendejongnl/retrospekt/commit/f5d5bd860ec32c126091804cfb9a005133c16fb1))
+
 ## [1.56.1](https://github.com/stevendejongnl/retrospekt/compare/v1.56.0...v1.56.1) (2026-11-30)
 
 ### Bug Fixes
