@@ -240,7 +240,7 @@ export function createApi(fetchFn: typeof fetch = fetch) {
         headers: { 'X-Participant-Name': participantName },
       }, { category: 'Card', action: 'ungroup' }),
 
-    submitFeedback: (rating: number, comment: string, sessionId?: string, participantName?: string) =>
+    submitFeedback: (rating: number | null, comment: string, sessionId?: string, participantName?: string) =>
       request<Feedback>('/feedback', {
         method: 'POST',
         body: JSON.stringify({
@@ -250,7 +250,7 @@ export function createApi(fetchFn: typeof fetch = fetch) {
           participant_name: participantName ?? null,
           app_version: __APP_VERSION__,
         }),
-      }, { category: 'Feedback', action: 'submit', name: String(rating), value: rating }),
+      }, { category: 'Feedback', action: 'submit', name: String(rating ?? 'comment'), value: rating ?? undefined }),
 
     getPublicStats: () => request<PublicStats>('/stats'),
 

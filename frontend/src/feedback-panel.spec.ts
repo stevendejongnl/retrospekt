@@ -60,3 +60,16 @@ test.describe('feedback-panel', () => {
     await expect.poll(() => eventDetail).toEqual({ id: 'new-1' })
   })
 })
+
+test('an entry without a rating says so instead of showing stars', async ({ page }) => {
+  await page.goto('/')
+  const stats = { ...FEEDBACK_STATS, recent: [{ ...FEEDBACK_STATS.recent[0], rating: null }] }
+  await page.setContent(`
+    <feedback-panel></feedback-panel>
+    <script type="module">
+      import './src/components/feedback-panel.ts'
+      document.querySelector('feedback-panel').feedback = ${JSON.stringify(stats)}
+    </script>
+  `)
+  await expect(page.locator('feedback-panel .feedback-stars')).toHaveText('no rating')
+})

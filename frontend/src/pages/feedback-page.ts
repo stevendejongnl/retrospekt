@@ -5,6 +5,7 @@ import { customElement, state } from 'lit/decorators.js'
 import { api } from '../api'
 import { storage } from '../storage'
 import '../components/rating-stars'
+import { canSendFeedback } from '../components/feedback-dialog'
 
 @customElement('feedback-page')
 export class FeedbackPage extends LitElement {
@@ -155,11 +156,11 @@ export class FeedbackPage extends LitElement {
   ]
 
   private async _submit(): Promise<void> {
-    if (this.selectedRating < 1 || this.submitting) return
+    if (!canSendFeedback(this.selectedRating, this.comment) || this.submitting) return
     this.submitting = true
     try {
       await api.submitFeedback(
-        this.selectedRating,
+        this.selectedRating || null,
         this.comment,
         undefined,
         this.participantName || undefined,
@@ -202,7 +203,7 @@ export class FeedbackPage extends LitElement {
                   ></textarea>
                   <button
                     class="submit-btn"
-                    ?disabled=${this.selectedRating < 1 || this.submitting}
+                    ?disabled=${!canSendFeedback(this.selectedRating, this.comment) || this.submitting}
                     @click=${this._submit}
                   >Send feedback</button>
                 `}

@@ -81,6 +81,14 @@ class TestPublicStatsCounts:
         assert data["feedback_avg_rating"] is None
         assert data["feedback_by_rating"] == []
 
+    async def test_public_stats_ignores_unrated_feedback_in_ratings(self, client):
+        await client.post("/api/v1/feedback", json={"rating": 4})
+        await client.post("/api/v1/feedback", json={"comment": "no stars"})
+        data = (await client.get("/api/v1/stats")).json()
+        assert data["feedback_total"] == 2
+        assert data["feedback_avg_rating"] == 4.0
+        assert data["feedback_by_rating"] == [{"rating": 4, "count": 1}]
+
     async def test_public_stats_feedback_ratings_reflect_submissions(self, client):
         await client.post("/api/v1/feedback", json={"rating": 4})
         await client.post("/api/v1/feedback", json={"rating": 2})

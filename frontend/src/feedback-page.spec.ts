@@ -54,3 +54,21 @@ test.describe('feedback-page submission', () => {
     await expect(page.locator('feedback-page .thank-you')).toBeVisible()
   })
 })
+
+test.describe('feedback-page without a rating', () => {
+  test('a comment alone can be sent, with rating null', async ({ page }) => {
+    let capturedBody: Record<string, unknown> | null = null
+    await page.route('/api/v1/feedback', async route => {
+      capturedBody = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>
+      await route.fulfill({ status: 201, contentType: 'application/json', body: '{}' })
+    })
+    await page.goto('/feedback')
+    await page.locator('feedback-page textarea').fill('   ')
+    await expect(page.locator('feedback-page .submit-btn')).toBeDisabled()
+    await page.locator('feedback-page textarea').fill('Please add dark mode')
+    await page.locator('feedback-page .submit-btn').click()
+    await expect(page.locator('feedback-page .thank-you')).toBeVisible()
+    expect(capturedBody!['rating']).toBeNull()
+    expect(capturedBody!['comment']).toBe('Please add dark mode')
+  })
+})

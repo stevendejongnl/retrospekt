@@ -205,6 +205,21 @@ test.describe('feedback-dialog submission', () => {
 
 })
 
+test.describe('feedback-dialog without a rating', () => {
+  test('a comment alone can be sent, with rating null', async ({ page }) => {
+    await setupAndOpenDialog(page)
+    let capturedBody: Record<string, unknown> | null = null
+    await page.route('/api/v1/feedback', async route => {
+      capturedBody = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>
+      await route.fulfill({ status: 201, contentType: 'application/json', body: '{}' })
+    })
+    await page.locator('feedback-dialog textarea').fill('Please add dark mode')
+    await page.locator('feedback-dialog .submit-btn').click()
+    await expect(page.locator('feedback-dialog .thank-you')).toBeVisible()
+    expect(capturedBody!['rating']).toBeNull()
+  })
+})
+
 test.describe('feedback-dialog dismissal', () => {
   test('"Not now" closes dialog without submitting', async ({ page }) => {
     await withName(page, 'Alice')

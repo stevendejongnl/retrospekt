@@ -5,7 +5,7 @@ from typing import Annotated
 
 import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..config import settings
 from ..dependencies import get_feedback_repo, get_redis
@@ -18,11 +18,17 @@ router = APIRouter(prefix="/api/v1/feedback", tags=["feedback"])
 
 
 class SubmitFeedbackRequest(RequestModel):
-    rating: int = Field(..., ge=1, le=5)
+    rating: int | None = Field(None, ge=1, le=5)
     comment: str = ""
     session_id: str | None = None
     participant_name: str | None = None
     app_version: str = ""
+
+    @model_validator(mode="after")
+    def require_rating_or_comment(self) -> "SubmitFeedbackRequest":
+        if self.rating is None and not self.comment.strip():
+            raise ValueError("Give a rating or a comment")
+        return self
 
 
 class PatchFeedbackRequest(RequestModel):
@@ -54,8 +60,9 @@ async def submit_feedback(
 
     if settings.apprise_configured:
         client = AppriseClient(settings.apprise_base_url, settings.apprise_key)
-        stars = "★" * saved.rating + "☆" * (5 - saved.rating)
-        title = f"Retrospekt feedback {stars}"
+        title = "Retrospekt feedback"
+        if saved.rating is not None:
+            title += " " + "★" * saved.rating + "☆" * (5 - saved.rating)
         parts = [saved.comment] if saved.comment else []
         meta = " · ".join(p for p in (saved.participant_name, saved.app_version) if p)
         if meta:

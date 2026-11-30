@@ -335,3 +335,37 @@ async def test_admin_stats_recent_feedback_includes_fixed_in_version(client: Asy
     recent = response.json()["feedback"]["recent"]
     assert recent[0]["status"] == "fixed"
     assert recent[0]["fixed_in_version"] == "1.32.0"
+
+
+# ---------------------------------------------------------------------------
+# Feedback without a rating
+# ---------------------------------------------------------------------------
+
+
+async def test_submit_feedback_comment_without_rating(client: AsyncClient):
+    response = await client.post("/api/v1/feedback", json={"comment": "Please add dark mode"})
+    assert response.status_code == 201
+    assert response.json()["rating"] is None
+
+
+async def test_submit_feedback_without_rating_and_comment_returns_422(client: AsyncClient):
+    for body in ({}, {"comment": "   "}, {"rating": None, "comment": ""}):
+        response = await client.post("/api/v1/feedback", json=body)
+        assert response.status_code == 422, body
+
+
+async def test_unrated_feedback_notification_has_no_stars(client: AsyncClient, monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock, patch
+
+    from src.config import settings
+
+    monkeypatch.setattr(settings, "apprise_base_url", "http://apprise.local:8000")
+    monkeypatch.setattr(settings, "apprise_key", "retrospekt")
+
+    with patch("src.routers.feedback.AppriseClient.notify", new=AsyncMock()) as mock_notify:
+        response = await client.post("/api/v1/feedback", json={"comment": "Hello"})
+        assert response.status_code == 201
+        await asyncio.sleep(0)
+
+    assert mock_notify.call_args.kwargs["title"] == "Retrospekt feedback"

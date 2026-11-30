@@ -10,6 +10,11 @@ export function isValidRating(rating: number): boolean {
   return rating >= 1 && rating <= 5
 }
 
+/** Feedback needs a rating, a comment, or both. */
+export function canSendFeedback(rating: number, comment: string): boolean {
+  return isValidRating(rating) || comment.trim() !== ''
+}
+
 @customElement('feedback-dialog')
 export class FeedbackDialog extends LitElement {
   @property({ type: Boolean }) open = false
@@ -157,10 +162,10 @@ export class FeedbackDialog extends LitElement {
   }
 
   private async _submit(): Promise<void> {
-    if (!isValidRating(this.selectedRating) || this.submitting) return
+    if (!canSendFeedback(this.selectedRating, this.comment) || this.submitting) return
     this.submitting = true
     try {
-      await api.submitFeedback(this.selectedRating, this.comment, this.sessionId || undefined, this.participantName || undefined)
+      await api.submitFeedback(this.selectedRating || null, this.comment, this.sessionId || undefined, this.participantName || undefined)
       this.submitted = true
       this.dispatchEvent(new CustomEvent('feedback-submitted', { bubbles: true, composed: true }))
       setTimeout(() => this._dismiss(), 2000)
@@ -202,7 +207,7 @@ export class FeedbackDialog extends LitElement {
                 <div class="actions">
                   <button
                     class="submit-btn"
-                    aria-disabled=${!isValidRating(this.selectedRating) || this.submitting ? 'true' : 'false'}
+                    aria-disabled=${!canSendFeedback(this.selectedRating, this.comment) || this.submitting ? 'true' : 'false'}
                     @click=${this._submit}
                   >
                     ${this.submitting ? 'Sending…' : 'Send feedback'}

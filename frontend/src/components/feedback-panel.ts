@@ -45,7 +45,9 @@ export class FeedbackPanel extends LitElement {
               ${visibleEntries.map((entry) => html`
                 <div class="feedback-entry">
                   <div class="feedback-entry-meta">
-                    <span class="feedback-stars" aria-label="${entry.rating} of 5 stars">${'★'.repeat(entry.rating)}${'☆'.repeat(5 - entry.rating)}</span>
+                    ${entry.rating
+                      ? html`<span class="feedback-stars" aria-label="${entry.rating} of 5 stars">${'★'.repeat(entry.rating)}${'☆'.repeat(5 - entry.rating)}</span>`
+                      : html`<span class="feedback-stars">no rating</span>`}
                     ${entry.participant_name ? html`<span class="feedback-participant">${entry.participant_name}</span>` : nothing}
                     <span class="feedback-entry-date">${new Date(entry.created_at).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
                     ${entry.app_version ? html`<span class="feedback-version">${entry.app_version}</span>` : nothing}

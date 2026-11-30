@@ -64,7 +64,7 @@ class RatingCount(BaseModel):
 
 class RecentFeedbackEntry(BaseModel):
     id: str
-    rating: int
+    rating: int | None = None
     comment: str
     participant_name: str | None = None
     app_version: str
@@ -381,6 +381,7 @@ class StatsRepository:
                     "total": [{"$count": "n"}],
                     "avg": [{"$group": {"_id": None, "avg": {"$avg": "$rating"}}}],
                     "by_rating": [
+                        {"$match": {"rating": {"$ne": None}}},
                         {"$group": {"_id": "$rating", "count": {"$sum": 1}}},
                         {"$sort": {"_id": 1}},
                     ],
@@ -408,7 +409,7 @@ class StatsRepository:
             recent.append(
                 RecentFeedbackEntry(
                     id=d["id"],
-                    rating=d["rating"],
+                    rating=d.get("rating"),
                     comment=d.get("comment", ""),
                     participant_name=d.get("participant_name"),
                     app_version=d.get("app_version", ""),

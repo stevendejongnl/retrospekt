@@ -11,7 +11,7 @@ FeedbackStatus = Literal["new", "ignored", "fixed"]
 
 class Feedback(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid4()))
-    rating: int  # 1–5
+    rating: int | None = None  # 1–5; None = a comment without a rating
     comment: str = ""
     session_id: str | None = None
     participant_name: str | None = None

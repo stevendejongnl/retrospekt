@@ -164,7 +164,7 @@ export interface GifResult {
 
 export interface Feedback {
   id: string
-  rating: number
+  rating: number | null
   comment: string
   session_id: string | null
   participant_name: string | null
@@ -183,7 +183,7 @@ export type FeedbackStatus = 'new' | 'ignored' | 'fixed'
 
 export interface RecentFeedbackEntry {
   id: string
-  rating: number
+  rating: number | null
   comment: string
   participant_name: string | null
   app_version: string
