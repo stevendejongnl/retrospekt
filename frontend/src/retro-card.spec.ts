@@ -704,7 +704,7 @@ test.describe('retro-card inline editing', () => {
     await expect(page.locator('.card-edit-input')).not.toBeVisible()
   })
 
-  test('pressing Enter saves and calls PATCH /text', async ({ page }) => {
+  test('pressing Ctrl+Enter saves and calls PATCH /text', async ({ page }) => {
     const session = {
       ...BASE,
       phase: 'collecting',
@@ -714,7 +714,7 @@ test.describe('retro-card inline editing', () => {
     await page.locator('.card-text').click()
     await page.locator('.card-edit-input').fill('Updated text')
     const req = page.waitForRequest(r => r.url().includes('/text') && r.method() === 'PATCH')
-    await page.locator('.card-edit-input').press('Enter')
+    await page.locator('.card-edit-input').press('Control+Enter')
     await req
   })
 
@@ -727,8 +727,44 @@ test.describe('retro-card inline editing', () => {
     await loadSession(page, session as unknown as Record<string, unknown>, 'Alice')
     await page.locator('.card-text').click()
     await page.locator('.card-edit-input').fill('New text')
-    await page.locator('.card-edit-input').press('Enter')
+    await page.locator('.card-edit-input').press('Control+Enter')
     await expect(page.locator('.card-text')).toHaveText('New text')
+  })
+
+  test('pressing Enter while editing makes a new line, which is saved', async ({ page }) => {
+    const session = {
+      ...BASE,
+      phase: 'collecting',
+      cards: [makeCard({ author_name: 'Alice', published: false, text: 'First' })],
+    }
+    await loadSession(page, session as unknown as Record<string, unknown>, 'Alice')
+    await page.locator('.card-text').click()
+    const input = page.locator('.card-edit-input')
+    await input.press('End')
+    await input.press('Enter')
+    await input.pressSequentially('Second')
+    await expect(input).toHaveValue('First\nSecond')
+    const req = page.waitForRequest(r => r.url().includes('/text') && r.method() === 'PATCH')
+    await input.press('Control+Enter')
+    expect((await req).postDataJSON().text).toBe('First\nSecond')
+  })
+
+  test('the edit box is tall enough for every line, also while typing', async ({ page }) => {
+    const session = {
+      ...BASE,
+      phase: 'collecting',
+      cards: [makeCard({ author_name: 'Alice', published: false, text: '1\n2\n3\n4\n5\n6' })],
+    }
+    await loadSession(page, session as unknown as Record<string, unknown>, 'Alice')
+    await page.locator('.card-text').click()
+    const input = page.locator('.card-edit-input')
+    const hidden = () => input.evaluate((el: HTMLTextAreaElement) => el.scrollHeight - el.clientHeight)
+    await expect.poll(hidden).toBeLessThanOrEqual(0)
+    await input.press('End')
+    await input.press('Enter')
+    await input.press('Enter')
+    await input.pressSequentially('8')
+    await expect.poll(hidden).toBeLessThanOrEqual(0)
   })
 
   test('pressing Escape cancels and restores original text without API call', async ({ page }) => {

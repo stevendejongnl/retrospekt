@@ -440,12 +440,22 @@ export class RetroCard extends LitElement {
     this.editText = this.card.text
     this.editing = true
     void this.updateComplete.then(() => {
-      (this.shadowRoot?.querySelector('.card-edit-input') as HTMLElement | null)?.focus()
+      const input = this.shadowRoot?.querySelector<HTMLTextAreaElement>('.card-edit-input')
+      if (!input) return
+      this.fitEditInput(input)
+      input.focus()
     })
   }
 
+  /** The box does not scroll, so it has to be as tall as the text. */
+  private fitEditInput(input: HTMLTextAreaElement): void {
+    input.style.height = 'auto'
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`
+  }
+
+  /** Same keys as the add-card box: Enter is a new line, Ctrl/Cmd+Enter saves (so does leaving the box). */
   private onEditKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
       this._saveEdit()
     } else if (e.key === 'Escape') {
@@ -609,7 +619,11 @@ export class RetroCard extends LitElement {
               class="card-edit-input"
               .value=${this.editText}
               rows="3"
-              @input=${(e: Event) => { this.editText = (e.target as HTMLTextAreaElement).value }}
+              @input=${(e: Event) => {
+                const input = e.target as HTMLTextAreaElement
+                this.editText = input.value
+                this.fitEditInput(input)
+              }}
               @keydown=${this.onEditKeydown}
               @blur=${() => { if (this.editing) this._saveEdit() }}
             ></textarea>`
